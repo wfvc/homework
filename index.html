@@ -269,7 +269,8 @@
   .tree-win{margin:12px 0 0;padding:14px;border-radius:12px;background:linear-gradient(135deg,#fff7d6,#ffe9a8);color:#6b4500;font-weight:700;text-align:center}
   html[data-mode=dark] .tree-win{background:linear-gradient(135deg,#3a2c07,#5a4310);color:#ffe08a}
   .checkin{display:flex;gap:8px;margin-top:10px}
-  .checkin input{flex:1;font-size:22px;letter-spacing:.4em;text-align:center;font-variant-numeric:tabular-nums}
+  .checkin input{flex:1 1 auto;min-width:0;width:auto;font-size:22px;letter-spacing:.4em;text-align:center;font-variant-numeric:tabular-nums}
+  .checkin .btn{flex:none}
   .lesson-code{font-size:54px;font-weight:800;letter-spacing:.18em;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0 0}
   .rank-table td,.rank-table th{text-align:center} .rank-table td:nth-child(2),.rank-table th:nth-child(2){text-align:left}
   .rank-table tr.first td{background:var(--ok-bg);font-weight:700}
@@ -958,9 +959,9 @@ async function drawStudentTree(classes, g) {
       ${won ? `<div class="tree-win">🏆 You won! You get 50% off your next course. Congratulations!</div>` : ""}
       ${starLine ? `<p class="tree-note">${starLine}</p>` : ""}
     </div>
-    ${ph === "on" ? `<div class="card">
+    ${ph !== "after" ? `<div class="card">
       <h3 style="margin:0">✨ Live lesson check-in</h3>
-      <p class="small muted" style="margin:4px 0 0">In the live lesson your teacher says a 4-digit code. Type it here within 10 minutes to get a golden toy.</p>
+      <p class="small muted" style="margin:4px 0 0">In the live lesson your teacher says a 4-digit code. Type it here within 10 minutes to get a golden toy.${ph === "before" ? " <b>Practice only until 1 December — golden toys count from 1 December.</b>" : ""}</p>
       <form class="checkin" id="checkin"><input name="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" aria-label="Lesson code"><button class="btn primary">Get toy</button></form>
       <div class="err" id="checkinErr"></div>
     </div>` : ""}
@@ -979,7 +980,7 @@ async function drawStudentTree(classes, g) {
     const code = e.target.code.value.trim(), err = $("#checkinErr"); err.textContent = "";
     if (!/^\d{4}$/.test(code)) { err.textContent = "Type the 4 digits your teacher said."; return; }
     const done = busy(e.target.querySelector("button"), "Checking…");
-    try { await api.checkIn(cid, code, me); toast("✨ Golden toy added!"); renderStudent(); }
+    try { await api.checkIn(cid, code, me); toast(gamePhase() === "before" ? "✓ Code works! From 1 December it gives a golden toy." : "✨ Golden toy added!"); renderStudent(); }
     catch (x) {
       done();
       err.textContent = x?.code === "tree/badcode" ? "That code is wrong or has expired. Check it with your teacher."

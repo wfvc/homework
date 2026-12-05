@@ -4131,7 +4131,7 @@ function hwCard({ a, sub, st, fb }) {
     ${sub ? `<div class="success" style="${st === "late" ? "background:var(--late-bg);color:#78350f" : ""}">
         ${st === "late" ? "Uploaded after the deadline" : "Uploaded successfully — on time ✓"} · ${fmt(sub.submittedAt)}</div>
       <div class="files">${sub.files.map(f => fileChip(f)).join("")}</div>` : ""}
-    ${fb ? `<div class="fb-sent student"><div class="small"><b>💬 Feedback from your teacher</b>${fb.by ? " · " + esc(fb.by) : ""} · ${fmt(fb.at)}</div><p>${esc(fb.text)}</p></div>` : ""}
+    ${fb ? `<div class="fb-sent student"><div class="small"><b>💬 Feedback from your teacher</b>${fb.by ? " · " + esc(fb.by) : ""}</div><p>${esc(fb.text)}</p></div>` : ""}
     ${canSubmit ? `<div class="drop">
         ${closed ? `<p class="small" style="margin:0 0 8px;color:var(--miss);font-weight:600">The deadline has passed. You can still send it, but it will be marked late.</p>` : ""}
         <div class="row" style="justify-content:center">

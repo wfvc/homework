@@ -311,6 +311,15 @@
   .fb-sent{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--brand-bg,rgba(37,99,235,.08));border-left:3px solid var(--brand)}
   .fb-sent p{margin:4px 0 0;white-space:pre-wrap}
   .fb-sent.student{margin-top:12px}
+
+  /* Automatic homework check */
+  .ai-box{margin:12px 0 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+  .ai-h{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ok-text)}
+  .ai-sum{margin:8px 0 0}
+  .ai-sec{margin:10px 0 4px;font-weight:700;font-size:14px}
+  .ai-list{margin:0;padding-left:20px;display:grid;gap:6px}
+  .ai-list s{color:var(--miss-text,#b91c1c)} .ai-list b{color:var(--ok-text)}
+  .ai-box .uz{display:block;color:var(--muted);font-style:italic}
 </style>
 </head>
 <body>
@@ -3326,6 +3335,101 @@ async function makeAvatar(file) {
   return c.toDataURL("image/jpeg", 0.8);
 }
 
+
+/* ---------- Automatic homework check (Gemini through Firebase AI Logic) ----------
+   Runs once per on-time submission, right after it's sent. Late homework is not checked. */
+const RECAPTCHA_KEY = "6Lf77j8uAAAAAEjjaeO_m2370GEEAiWczY0xR5En";
+const AI_SDK = "12.11.0", AI_MODELS = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+const AI_SINCE = Date.UTC(2026, 11, 5, 0, 0);          // only homework sent after this feature started
+let aiP = null;
+function aiClient() {
+  if (aiP) return aiP;
+  return aiP = (async () => {
+    const b = `https://www.gstatic.com/firebasejs/${AI_SDK}/`;
+    const [APP, AC, AIM] = await Promise.all([import(b + "firebase-app.js"), import(b + "firebase-app-check.js"), import(b + "firebase-ai.js")]);
+    const app2 = APP.initializeApp(firebaseConfig, "wfhc-ai");
+    AC.initializeAppCheck(app2, { provider: new AC.ReCaptchaEnterpriseProvider(RECAPTCHA_KEY), isTokenAutoRefreshEnabled: true });
+    return { AIM, ai: AIM.getAI(app2, { backend: new AIM.GoogleAIBackend() }) };
+  })().catch(e => { aiP = null; throw e; });
+}
+const blobToB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(b); });
+function aiPrompt(a, level) {
+  const writing = /writing|essay|insho/i.test(a.title + " " + (a.description || ""));
+  return `You are a kind, careful English teacher in Uzbekistan checking a student's homework from photos (or a PDF).
+Student level: ${level || "unknown (Headway course)"}.
+Homework title: ${a.title}
+Teacher's instructions: ${a.description || "(none)"}
+
+Read everything the student wrote. Then check it.
+- List the real mistakes only (grammar, spelling, word choice, punctuation that matters). Up to 10, most important first. Quote the student's words exactly in "wrong" and give the corrected words in "right".
+- Explain each mistake simply for this level: one short sentence in English ("why_en") and the same in Uzbek, Latin script ("why_uz").
+- If the answer depends on a book exercise you cannot see, only correct what is clearly wrong; do not guess answers.
+${writing ? "- This is WRITING: also give 2-3 short tips about content, organisation and vocabulary in \"tips\"." : "- Give at most 1 tip."}
+- Say 1-2 specific things the student did well in "good".
+- If you cannot read the page or it is not homework, set "readable" to false and explain kindly in the summaries.
+Use simple English. Never mention AI, models or that you are an assistant. Write as feedback to the student ("you").
+Reply with JSON only, in this shape:
+{"readable":true,"summary_en":"","summary_uz":"","mistakes":[{"wrong":"","right":"","why_en":"","why_uz":""}],"good":[{"en":"","uz":""}],"tips":[{"en":"","uz":""}]}`;
+}
+async function aiCheckHomework(a, sub, level) {
+  const parts = [aiPrompt(a, level)];
+  for (const f of sub.files.slice(0, 8)) {
+    const t = typeOf(f); if (f.gone || !(t.startsWith("image/") || t === "application/pdf")) continue;
+    const url = await api.fileUrl(f); const blob = await (await fetch(url)).blob();
+    parts.push({ inlineData: { mimeType: t, data: await blobToB64(blob) } });
+  }
+  if (parts.length < 2) return null;                      // only Word files: nothing to read
+  const { AIM, ai } = await aiClient(); let last;
+  for (const name of AI_MODELS) {
+    try {
+      const m = AIM.getGenerativeModel(ai, { model: name, generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
+      const txt = (await m.generateContent(parts)).response.text();
+      const r = JSON.parse(txt.replace(/^```(json)?|```$/g, "").trim());
+      const str = (x, n = 600) => String(x || "").slice(0, n);
+      return { readable: r.readable !== false, summary_en: str(r.summary_en), summary_uz: str(r.summary_uz),
+        mistakes: (r.mistakes || []).slice(0, 10).map(x => ({ wrong: str(x.wrong, 200), right: str(x.right, 200), why_en: str(x.why_en, 300), why_uz: str(x.why_uz, 300) })),
+        good: (r.good || []).slice(0, 3).map(x => ({ en: str(x.en, 300), uz: str(x.uz, 300) })),
+        tips: (r.tips || []).slice(0, 3).map(x => ({ en: str(x.en, 300), uz: str(x.uz, 300) })) };
+    } catch (e) { last = e; if (!/not.?found|404|unsupported|is not available|model/i.test(String(e?.message || e))) throw e; }
+  }
+  throw last;
+}
+const aiRunning = {};
+// start checks for this student's on-time homework that has no check yet (each one once per page visit)
+function startAiChecks(items, cls) {
+  for (const it of items) {
+    const { a, sub, ai } = it; if (!sub || it.st !== "ontime" || sub.submittedAt < AI_SINCE) continue;
+    if (ai && ai.subAt === sub.submittedAt) continue;
+    const key = a.id + "|" + sub.submittedAt; if (aiRunning[key] !== undefined) continue;
+    aiRunning[key] = true; refreshHwCard(it);
+    aiCheckHomework(a, sub, levelFromName(cls?.name))
+      .then(async res => { if (!res) { aiRunning[key] = false; return; } await api.saveAiCheck(sub, res); it.ai = { result: res, subAt: sub.submittedAt }; aiRunning[key] = false; refreshHwCard(it); })
+      .catch(e => { console.warn("automatic check failed", e); aiRunning[key] = false; refreshHwCard(it); });
+  }
+}
+function refreshHwCard(it) {
+  const el = document.getElementById("hw-" + it.a.id); if (!el) return;
+  const box = el.querySelector("[data-ai]"); if (box) box.outerHTML = aiBox(it);
+}
+function aiBox({ a, sub, ai }) {
+  const running = sub && aiRunning[a.id + "|" + sub.submittedAt] === true;
+  if (running) return `<div class="ai-box" data-ai><div class="ai-h"><span class="spin"></span> Checking your homework… · Uy vazifangiz tekshirilmoqda…</div></div>`;
+  if (!ai || !sub || ai.subAt !== sub.submittedAt) return `<div data-ai></div>`;
+  return aiResultHtml(ai.result, true);
+}
+function aiResultHtml(r, forStudent) {
+  if (!r) return `<div data-ai></div>`;
+  const pair = (en, uz) => `${esc(en)}${uz ? `<span class="uz">${esc(uz)}</span>` : ""}`;
+  return `<div class="ai-box" data-ai>
+    <div class="ai-h">${forStudent ? "✅ Homework checked · Uy vazifasi tekshirildi" : "Automatic check (the student sees this)"}</div>
+    ${r.summary_en || r.summary_uz ? `<p class="ai-sum">${pair(r.summary_en, r.summary_uz)}</p>` : ""}
+    ${r.mistakes?.length ? `<div class="ai-sec">✏️ Mistakes · Xatolar (${r.mistakes.length})</div><ol class="ai-list">${r.mistakes.map(m => `<li><div><s>${esc(m.wrong)}</s> → <b>${esc(m.right)}</b></div><div class="small">${pair(m.why_en, m.why_uz)}</div></li>`).join("")}</ol>`
+      : r.readable ? `<div class="ai-sec">✏️ No mistakes found · Xato topilmadi 🎉</div>` : ""}
+    ${r.good?.length ? `<div class="ai-sec">👍 Well done · Yaxshi</div><ul class="ai-list">${r.good.map(g => `<li class="small">${pair(g.en, g.uz)}</li>`).join("")}</ul>` : ""}
+    ${r.tips?.length ? `<div class="ai-sec">💡 Tips · Maslahatlar</div><ul class="ai-list">${r.tips.map(g => `<li class="small">${pair(g.en, g.uz)}</li>`).join("")}</ul>` : ""}
+  </div>`;
+}
+
 // Shrink phone photos before upload (saves storage & data). Falls back to the original file.
 async function compressImage(file) {
   if (!isImg(file) || typeOf(file) === "image/gif" || (file.size < 300 * 1024 && !isHeic(file))) return file;
@@ -3456,6 +3560,7 @@ async function makeFirebaseApi() {
       for (const d of (await by("lessons", "classId")).docs) await F.deleteDoc(d.ref);
       for (const d of (await by("classProfiles", "classId")).docs) await F.deleteDoc(d.ref);
       for (const d of (await by("feedback", "classId")).docs) await F.deleteDoc(d.ref);
+      for (const d of (await by("aiChecks", "classId")).docs) await F.deleteDoc(d.ref);
       // 6. the class itself
       await F.deleteDoc(F.doc(db, "classes", cls.id));
     },
@@ -3487,6 +3592,10 @@ async function makeFirebaseApi() {
     // assignments
     async listAssignments(cid) { return rows(await F.getDocs(F.query(F.collection(db, "assignments"), F.where("classId", "==", cid)))).map(normA).sort((a, b) => a.deadline - b.deadline); },
     createAssignment: a => F.addDoc(F.collection(db, "assignments"), { classId: a.classId, title: a.title, description: a.description || "", deadline: F.Timestamp.fromMillis(a.deadline), createdAt: F.serverTimestamp() }),
+    // ---- automatic checks (one per submission; replaced when the homework is sent again)
+    async listAiChecks(cid) { return rows(await F.getDocs(F.query(F.collection(db, "aiChecks"), F.where("classId", "==", cid)))); },
+    async myAiChecks(cid) { return rows(await F.getDocs(F.query(F.collection(db, "aiChecks"), F.where("classId", "==", cid), F.where("studentId", "==", auth.currentUser.uid)))); },
+    saveAiCheck: (sub, result) => F.setDoc(F.doc(db, "aiChecks", `${sub.assignmentId}_${auth.currentUser.uid}`), { assignmentId: sub.assignmentId, classId: sub.classId, studentId: auth.currentUser.uid, subAt: sub.submittedAt, result, at: F.serverTimestamp() }),
     // ---- teacher feedback on a submission (one per student per homework; id = submission id)
     async listFeedback(cid) { return rows(await F.getDocs(F.query(F.collection(db, "feedback"), F.where("classId", "==", cid)))).map(f => ({ ...f, at: ms(f.at) })); },
     async myFeedback(cid) { return rows(await F.getDocs(F.query(F.collection(db, "feedback"), F.where("classId", "==", cid), F.where("studentId", "==", auth.currentUser.uid)))).map(f => ({ ...f, at: ms(f.at) })); },
@@ -3494,6 +3603,7 @@ async function makeFirebaseApi() {
     deleteFeedback: id => F.deleteDoc(F.doc(db, "feedback", id)),
     async deleteAssignment(id) {
       for (const d of (await F.getDocs(F.query(F.collection(db, "feedback"), F.where("assignmentId", "==", id)))).docs) await F.deleteDoc(d.ref);
+      for (const d of (await F.getDocs(F.query(F.collection(db, "aiChecks"), F.where("assignmentId", "==", id)))).docs) await F.deleteDoc(d.ref);
       // free up space: remove the uploaded files and submissions of this homework
       const fl = await F.getDocs(F.query(F.collection(db, "files"), F.where("assignmentId", "==", id)));
       for (const d of fl.docs) await deleteFileDoc(d.id, d.data().chunkCount);
@@ -3658,6 +3768,9 @@ function makeDemoApi() {
     async createAssignment(a) { db.assignments.push({ id: "a" + Date.now(), ...a }); },
     async deleteAssignment(id) { db.assignments = db.assignments.filter(a => a.id !== id); },
     listFeedback: cid => wait((db.feedback || []).filter(f => f.classId === cid)),
+    listAiChecks: cid => wait((db.ai || []).filter(f => f.classId === cid)),
+    myAiChecks: cid => wait((db.ai || []).filter(f => f.classId === cid && f.studentId === current.uid)),
+    async saveAiCheck(sub, result) { db.ai = (db.ai || []).filter(f => f.id !== sub.assignmentId + "_" + current.uid); db.ai.push({ id: sub.assignmentId + "_" + current.uid, assignmentId: sub.assignmentId, classId: sub.classId, studentId: current.uid, subAt: sub.submittedAt, result }); },
     myFeedback: cid => wait((db.feedback || []).filter(f => f.classId === cid && f.studentId === current.uid)),
     async saveFeedback(sub, text, by) { db.feedback = (db.feedback || []).filter(f => f.id !== sub.assignmentId + "_" + sub.studentId); db.feedback.push({ id: sub.assignmentId + "_" + sub.studentId, assignmentId: sub.assignmentId, classId: sub.classId, studentId: sub.studentId, text, by, at: Date.now() }); },
     async deleteFeedback(id) { db.feedback = (db.feedback || []).filter(f => f.id !== id); },
@@ -3916,10 +4029,10 @@ async function renderStudent() {
   if (renderStudent.synced !== syncKey) { renderStudent.synced = syncKey; me.classIds.forEach(cid => api.syncClassProfile(cid, me).catch(() => { renderStudent.synced = null; })); }
   if (state.sTab === "vocab") return drawStudentVocab(classes, g);
   if (state.sTab === "tree" && treeOn()) return drawStudentTree(classes, g);
-  const [assignments, subs, fbs] = await Promise.all([api.listAssignments(state.classId), api.mySubmissions(state.classId), api.myFeedback(state.classId).catch(() => [])]);
+  const [assignments, subs, fbs, ais] = await Promise.all([api.listAssignments(state.classId), api.mySubmissions(state.classId), api.myFeedback(state.classId).catch(() => []), api.myAiChecks(state.classId).catch(() => [])]);
   if (g !== authGen) return;
-  const subBy = Object.fromEntries(subs.map(s => [s.assignmentId, s])), fbBy = Object.fromEntries(fbs.map(f => [f.assignmentId, f]));
-  const items = assignments.map(a => ({ a, sub: subBy[a.id], st: statusOf(a, subBy[a.id]), fb: fbBy[a.id] }));
+  const subBy = Object.fromEntries(subs.map(s => [s.assignmentId, s])), fbBy = Object.fromEntries(fbs.map(f => [f.assignmentId, f])), aiBy = Object.fromEntries(ais.map(f => [f.assignmentId, f]));
+  const items = assignments.map(a => ({ a, sub: subBy[a.id], st: statusOf(a, subBy[a.id]), fb: fbBy[a.id], ai: aiBy[a.id] }));
   const count = k => items.filter(i => i.st === k).length;
   // Order: still open (soonest first) → then past ones (most recent first)
   const open = items.filter(i => i.a.deadline > Date.now()).sort((x, y) => x.a.deadline - y.a.deadline);
@@ -3940,6 +4053,7 @@ async function renderStudent() {
   wireStudentTop();
   items.forEach(i => wireUpload(i));
   hydrateFiles(app);
+  startAiChecks(items, classes.find(c => c.id === state.classId));
 }
 
 
@@ -4118,7 +4232,8 @@ window.addEventListener("wfhc-mode", () => {
   document.getElementById("wfvc")?.contentWindow?.postMessage({ wfhc: "theme", theme: wfhcMode.forEmbed() }, "*");
 });
 
-function hwCard({ a, sub, st, fb }) {
+function hwCard(it) {
+  const { a, sub, st, fb } = it;
   const closed = Date.now() > a.deadline;
   const canSubmit = !sub || !closed; // before deadline: can replace; after deadline: only if never sent (marked late)
   return `<div class="card hw ${st}" id="hw-${a.id}">
@@ -4131,6 +4246,7 @@ function hwCard({ a, sub, st, fb }) {
     ${sub ? `<div class="success" style="${st === "late" ? "background:var(--late-bg);color:#78350f" : ""}">
         ${st === "late" ? "Uploaded after the deadline" : "Uploaded successfully — on time ✓"} · ${fmt(sub.submittedAt)}</div>
       <div class="files">${sub.files.map(f => fileChip(f)).join("")}</div>` : ""}
+    ${sub ? aiBox(it) : ""}
     ${fb ? `<div class="fb-sent student"><div class="small"><b>💬 Feedback from your teacher</b>${fb.by ? " · " + esc(fb.by) : ""}</div><p>${esc(fb.text)}</p></div>` : ""}
     ${canSubmit ? `<div class="drop">
         ${closed ? `<p class="small" style="margin:0 0 8px;color:var(--miss);font-weight:600">The deadline has passed. You can still send it, but it will be marked late.</p>` : ""}
@@ -4266,12 +4382,13 @@ async function renderTeacher(refetch = true) {
   const cls = classes.find(c => c.id === state.classId);
   const [students, assignments, subs] = await Promise.all([api.listStudents(cls.id), api.listAssignments(cls.id), api.listSubmissions(cls.id)]);
   if (g !== authGen) return;
-  const [vocab, storage, checkins, feedback] = await Promise.all([api.listVocab(students.map(s => s.uid)), api.storageUsed().catch(() => null), api.listCheckins(cls.id).catch(() => []), api.listFeedback(cls.id).catch(() => [])]);
+  const [vocab, storage, checkins, feedback, aiChecks] = await Promise.all([api.listVocab(students.map(s => s.uid)), api.storageUsed().catch(() => null), api.listCheckins(cls.id).catch(() => []), api.listFeedback(cls.id).catch(() => []), api.listAiChecks(cls.id).catch(() => [])]);
   if (g !== authGen) return;
   const subMap = {}; subs.forEach(s => subMap[s.assignmentId + "|" + s.studentId] = s);
   const vocabMap = {}; vocab.forEach(v => vocabMap[`${v.studentId}|${v.level}|${v.unit}`] = v);
   const fbMap = {}; feedback.forEach(f => fbMap[f.assignmentId + "|" + f.studentId] = f);
-  T = { classes, cls, students, assignments, subs, subMap, vocab, vocabMap, storage, checkins, fbMap };
+  const aiMap = {}; aiChecks.forEach(f => aiMap[f.assignmentId + "|" + f.studentId] = f);
+  T = { classes, cls, students, assignments, subs, subMap, vocab, vocabMap, storage, checkins, fbMap, aiMap };
   drawTeacher();
 }
 function drawTeacher() {
@@ -4429,6 +4546,7 @@ function showSubmission(aid, uid) {
     ${sub ? `<p class="small">Submitted ${fmt(sub.submittedAt)}${k === "late" ? ` — ${lateBy(sub.submittedAt - a.deadline)} late` : ""}</p>
       ${sub.files.map(f => f.gone ? `<div class="files">${goneChip(f)}</div>` : isImg(f) ? `<a class="photo" href="${esc(f.url || "#")}"${f.url ? ` data-url="${esc(f.url)}" data-name="${esc(f.name)}" data-type="${esc(typeOf(f))}"` : ""}><img class="big" src="${f.url ? esc(f.url) : "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="}" alt="${esc(f.name)}" ${!f.url && f.id ? `data-fid="${esc(f.id)}" data-ftype="${esc(typeOf(f))}" data-fname="${esc(f.name)}"` : ""}></a>` : `<div class="files">${fileChip(f)}</div>`).join("")}`
       : `<p class="muted">${k === "missing" ? "Nothing was submitted before the deadline." : "Not submitted yet — the deadline hasn't passed."}</p>`}
+    ${sub && T.aiMap?.[aid + "|" + uid] && T.aiMap[aid + "|" + uid].subAt === sub.submittedAt ? aiResultHtml(T.aiMap[aid + "|" + uid].result, false) : ""}
     ${sub ? `<div class="fb-box" id="fbBox"></div>` : ""}`);
   hydrateFiles(m);
   if (sub) drawFeedbackBox(m, sub);

@@ -320,6 +320,16 @@
   .ai-list{margin:0;padding-left:20px;display:grid;gap:6px}
   .ai-list s{color:var(--miss-text,#b91c1c)} .ai-list b{color:var(--ok-text)}
   .ai-box .uz{display:block;color:var(--muted);font-style:italic}
+
+  /* Learning helpers */
+  .sugg{margin-bottom:6px}
+  .chip-btn{display:inline-block;margin:0 6px 6px 0;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+  .chip-btn:hover{border-color:var(--brand)}
+  .linklike{background:none;border:0;padding:4px 0;color:var(--brand-text);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+  .remind{margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--late);background:var(--late-bg);display:grid;gap:6px}
+  .remind .uz{display:block;color:var(--muted);font-style:italic}
+  .remind .btn{justify-self:start}
+  .hw.flash{box-shadow:0 0 0 3px var(--brand);transition:box-shadow .3s}
 </style>
 </head>
 <body>
@@ -3394,6 +3404,83 @@ async function aiCheckHomework(a, sub, level) {
   }
   throw last;
 }
+
+/* ---------- The site learns from how it's used ----------
+   Teacher: usual deadline, homework you give often, the next exercise/unit number, your past instructions.
+   Student: how long before the deadline they usually send homework -> a reminder in time. */
+const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+// the deadline you usually choose: "N days after the day you add it, at HH:MM"
+function learnDeadline(all) {
+  const seen = all.filter(a => a.createdAt && a.deadline > a.createdAt).sort((a, b) => b.createdAt - a.createdAt).slice(0, 30);
+  if (!seen.length) return null;
+  const count = {};
+  seen.forEach((a, i) => {
+    const d = new Date(a.deadline), off = Math.round((dayStart(a.deadline) - dayStart(a.createdAt)) / 864e5);
+    const k = off + "|" + d.getHours() + "|" + d.getMinutes();
+    count[k] = count[k] || { n: 0, last: -i, off, h: d.getHours(), m: d.getMinutes() }; count[k].n++;
+  });
+  const best = Object.values(count).sort((x, y) => (y.n - x.n) || (y.last - x.last))[0];
+  return { ...best, samples: seen.length };
+}
+function suggestedDeadline(rule) {
+  const d = new Date(); d.setDate(d.getDate() + (rule ? rule.off : 1));
+  rule ? d.setHours(rule.h, rule.m, 0, 0) : d.setHours(23, 59, 0, 0);
+  if (d.getTime() <= Date.now() + 30 * 6e4) d.setDate(d.getDate() + 1);
+  return d;
+}
+const ruleText = r => `${r.off === 0 ? "the same day" : r.off === 1 ? "the next day" : r.off + " days later"} at ${String(r.h).padStart(2, "0")}:${String(r.m).padStart(2, "0")}`;
+// homework you give often: same title with different numbers counts as one kind ("Ex. 4, p. 32" ~ "Ex. 5, p. 33")
+const titleKind = t => t.trim().toLowerCase().replace(/\d+/g, "#").replace(/\s+/g, " ");
+// next number: repeat the step between your last two ("Ex. 5, p. 33" → "Ex. 6, p. 34" gives "Ex. 7, p. 35"); one example: last number + 1
+function nextTitle(t, prev) {
+  const a = (t.match(/\d+/g) || []).map(Number), b = prev ? (prev.match(/\d+/g) || []).map(Number) : null;
+  if (b && b.length === a.length && a.some((x, i) => x !== b[i])) { let i = 0; return t.replace(/\d+/g, n => String(+n + (a[i] - b[i++]))); }
+  return t.replace(/\d+(?!.*\d)/, n => String(+n + 1));
+}
+function learnTitles(all) {
+  const kinds = {};
+  all.slice().sort((a, b) => (b.createdAt || b.deadline) - (a.createdAt || a.deadline)).forEach((a, i) => {
+    const k = titleKind(a.title); if (!k) return;
+    if (!kinds[k]) kinds[k] = { n: 0, first: i, latest: a };
+    else if (!kinds[k].before) kinds[k].before = a;
+    kinds[k].n++;
+  });
+  return Object.values(kinds).sort((x, y) => (y.n - x.n) || (x.first - y.first)).slice(0, 6)
+    .map(k => ({ title: /\d/.test(k.latest.title) ? nextTitle(k.latest.title, k.before?.title) : k.latest.title, desc: k.latest.description || "", n: k.n, kind: titleKind(k.latest.title) }));
+}
+// student: how long before the deadline they usually send homework
+function learnHabit(assignments, subs) {
+  const done = subs.map(s => { const a = assignments.find(x => x.id === s.assignmentId); return a ? { lead: a.deadline - s.submittedAt, at: s.submittedAt } : null; })
+    .filter(Boolean).sort((x, y) => y.at - x.at);
+  if (!done.length) return null;
+  const leads = done.slice(0, 10).map(x => x.lead).sort((x, y) => x - y), med = leads[Math.floor(leads.length / 2)];
+  return { lead: med, n: done.length, lateRecent: done.slice(0, 5).filter(x => x.lead < 0).length };
+}
+const dur = ms => { const t = Math.round(ms / 6e4), h = Math.floor(t / 60), m = t % 60; return h >= 24 ? `${Math.round(h / 24)} day${Math.round(h / 24) > 1 ? "s" : ""}` : h ? `${h}h${m ? " " + m + "m" : ""}` : `${Math.max(1, m)}m`; };
+const durUz = ms => { const t = Math.round(ms / 6e4), h = Math.floor(t / 60), m = t % 60; return h >= 24 ? `${Math.round(h / 24)} kun` : h ? `${h} soat${m ? " " + m + " daqiqa" : ""}` : `${Math.max(1, m)} daqiqa`; };
+function remindersHtml(items, habit) {
+  const now = Date.now(), usual = habit && habit.n >= 2 ? Math.max(habit.lead, 3600e3) : 6 * 3600e3;
+  const due = items.filter(i => !i.sub && i.a.deadline > now && i.a.deadline - now <= usual + 3600e3).sort((x, y) => x.a.deadline - y.a.deadline).slice(0, 2);
+  if (!due.length) return "";
+  const why = habit && habit.n >= 2
+    ? (habit.lateRecent >= 2 ? `Your last homework was often late. Send this one now so it counts as on time and gets checked ✅. <span class="uz">Oxirgi vazifalaringiz ko'pincha kechikdi. Buni hozir yuboring — o'z vaqtida hisoblanadi va tekshiriladi ✅.</span>`
+      : `You usually send homework about ${dur(habit.lead)} before the deadline. <span class="uz">Odatda vazifani muddatdan taxminan ${durUz(habit.lead)} oldin yuborasiz.</span>`)
+    : `Send it before the deadline to get the automatic check ✅. <span class="uz">Avtomatik tekshiruv uchun muddatdan oldin yuboring ✅.</span>`;
+  return due.map(i => `<div class="remind"><div><b>⏰ “${esc(i.a.title)}” is due in ${dur(i.a.deadline - now)}</b> · <span class="muted">${durUz(i.a.deadline - now)} qoldi</span></div><div class="small">${why}</div>
+    <button class="btn sm primary" data-goto="${i.a.id}">Send it now · Hozir yuborish</button></div>`).join("");
+}
+
+// plain-text answer from the AI (first model that works)
+async function aiText(parts, opts = {}) {
+  const { AIM, ai } = await aiClient(); let last;
+  for (const name of AI_MODELS) {
+    try {
+      const m = AIM.getGenerativeModel(ai, { model: name, generationConfig: { temperature: opts.temperature ?? 0.5 } });
+      return (await m.generateContent(parts)).response.text().trim();
+    } catch (e) { last = e; if (!/not.?found|404|unsupported|is not available|model/i.test(String(e?.message || e))) throw e; }
+  }
+  throw last;
+}
 const aiRunning = {};
 // start checks for this student's on-time homework that has no check yet (each one once per page visit)
 function startAiChecks(items, cls) {
@@ -3475,7 +3562,7 @@ async function makeFirebaseApi() {
     return { uid: u.uid, email: u.email, name: d.name, photo: d.photo || "", classIds: d.classIds || [], teacher: isTeacherEmail(u.email) };
   }
   const normSub = s => ({ ...s, submittedAt: ms(s.submittedAt) });
-  const normA = a => ({ ...a, deadline: ms(a.deadline) });
+  const normA = a => ({ ...a, deadline: ms(a.deadline), createdAt: a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : (typeof a.createdAt === "number" ? a.createdAt : null) });
   const normV = v => ({ id: v.id, studentId: v.studentId, studentName: v.studentName, level: v.level, unit: String(v.unit),
     rec: { total: v.total, max: v.max, per: v.per, perMax: v.perMax, wrong: v.wrong || [], ts: v.ts || ms(v.finishedAt), final: !!v.final } });
   const CHUNK = 700000, urlCache = {};
@@ -3591,6 +3678,7 @@ async function makeFirebaseApi() {
     },
     // assignments
     async listAssignments(cid) { return rows(await F.getDocs(F.query(F.collection(db, "assignments"), F.where("classId", "==", cid)))).map(normA).sort((a, b) => a.deadline - b.deadline); },
+    async listAllAssignments() { return rows(await F.getDocs(F.collection(db, "assignments"))).map(normA); },
     createAssignment: a => F.addDoc(F.collection(db, "assignments"), { classId: a.classId, title: a.title, description: a.description || "", deadline: F.Timestamp.fromMillis(a.deadline), createdAt: F.serverTimestamp() }),
     // ---- automatic checks (one per submission; replaced when the homework is sent again)
     async listAiChecks(cid) { return rows(await F.getDocs(F.query(F.collection(db, "aiChecks"), F.where("classId", "==", cid)))); },
@@ -3765,7 +3853,8 @@ function makeDemoApi() {
       db.checkins.push({ id: l.id + "_" + current.uid, studentId: current.uid, studentName: me.name, classId: cid, lessonId: l.id, at: Date.now() });
     },
     listAssignments: cid => wait(db.assignments.filter(a => a.classId === cid).sort((a, b) => a.deadline - b.deadline)),
-    async createAssignment(a) { db.assignments.push({ id: "a" + Date.now(), ...a }); },
+    async createAssignment(a) { db.assignments.push({ id: "a" + Date.now(), createdAt: Date.now(), ...a }); },
+    listAllAssignments: () => wait(db.assignments),
     async deleteAssignment(id) { db.assignments = db.assignments.filter(a => a.id !== id); },
     listFeedback: cid => wait((db.feedback || []).filter(f => f.classId === cid)),
     listAiChecks: cid => wait((db.ai || []).filter(f => f.classId === cid)),
@@ -4046,12 +4135,14 @@ async function renderStudent() {
       <div class="tile missing"><b>${count("missing")}</b><span>Not submitted</span></div>
       <div class="tile"><b>${count("pending")}</b><span>To do</span></div>
     </div>
+    ${remindersHtml(items, learnHabit(assignments, subs))}
     ${items.length ? "" : `<div class="card empty">No homework yet. 🎉</div>`}
     ${open.length ? `<h2>Open</h2>${open.map(hwCard).join("")}` : ""}
     ${past.length ? `<h2 style="margin-top:18px">Past deadline</h2>${past.map(hwCard).join("")}` : ""}
   `);
   wireStudentTop();
   items.forEach(i => wireUpload(i));
+  app.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { const c = $("#hw-" + b.dataset.goto); c?.scrollIntoView({ behavior: "smooth", block: "center" }); c?.classList.add("flash"); setTimeout(() => c?.classList.remove("flash"), 1600); });
   hydrateFiles(app);
   startAiChecks(items, classes.find(c => c.id === state.classId));
 }
@@ -4582,6 +4673,55 @@ function exportCSV() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${cls.name.replace(/[^\w]+/g, "_")}_homework.csv`; a.click();
 }
 
+
+// The homework form learns from the homework you've given before (all your classes)
+async function smartForm(cls, local) {
+  const f = $("#aForm"); if (!f) return;
+  let all = T.allA;
+  if (!all) { try { all = T.allA = await api.listAllAssignments(); } catch { all = T.assignments; } }
+  if (!f.isConnected) return;
+  // 1. usual deadline
+  const rule = learnDeadline(all);
+  if (rule) { f.deadline.value = local(suggestedDeadline(rule)); $("#aRule").textContent = `Suggested from your usual deadline: ${ruleText(rule)}.`; }
+  // 2. homework you give often, with the next number
+  const kinds = learnTitles(all.filter(a => a.classId === cls.id).length >= 3 ? all.filter(a => a.classId === cls.id) : all);
+  if (kinds.length) {
+    $("#aSugg").innerHTML = `<div class="small muted" style="margin-bottom:6px">Quick start — homework you often give:</div>` +
+      kinds.map((k, i) => `<button type="button" class="chip-btn" data-k="${i}">${esc(k.title)}</button>`).join("");
+    $("#aSugg").querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+      const k = kinds[+b.dataset.k]; f.title.value = k.title; if (!f.desc.value.trim()) f.desc.value = k.desc; showSame(); f.title.focus();
+    });
+  }
+  // 3. typing a kind of homework you've given before: offer its instructions
+  const showSame = () => {
+    const k = titleKind(f.title.value), prev = k && all.slice().sort((a, b) => (b.createdAt || b.deadline) - (a.createdAt || a.deadline)).find(a => titleKind(a.title) === k && a.description);
+    const el = $("#aSame");
+    if (!prev || f.desc.value.trim() === prev.description) { el.innerHTML = ""; return; }
+    el.innerHTML = `<button type="button" class="linklike" id="aUse">↺ Use your instructions from “${esc(prev.title)}”</button>`;
+    $("#aUse").onclick = () => { f.desc.value = prev.description; el.innerHTML = ""; };
+  };
+  f.title.addEventListener("input", showSame);
+  // 4. ✨ the AI writes instructions in your style (English + Uzbek)
+  $("#aWrite").onclick = async e => {
+    const title = f.title.value.trim(), err = $("#aWriteErr"); err.textContent = "";
+    if (!title) { err.textContent = "Type a title first."; f.title.focus(); return; }
+    if (f.desc.value.trim() && !await askConfirm("Replace the instructions you've written?", "Replace")) return;
+    const done = busy(e.currentTarget, "Writing…");
+    const examples = all.filter(a => a.description).sort((a, b) => (b.createdAt || b.deadline) - (a.createdAt || a.deadline)).slice(0, 4)
+      .map(a => `Title: ${a.title}\nInstructions: ${a.description}`).join("\n---\n");
+    try {
+      const txt = await aiText([`You write homework instructions for an English teacher in Uzbekistan.
+Class: ${cls.name} (level: ${levelFromName(cls.name) || "Headway course"}).
+Homework title: ${title}
+Write clear, short instructions for the students: what to do, how much (e.g. number of words or sentences, if it fits), and how to hand it in (a clear photo of the notebook page or a PDF).
+Write 2–4 short lines in simple English, then an empty line, then the same in Uzbek (Latin script).
+No greeting, no title, no markdown symbols.
+${examples ? "Match this teacher's style and length from their earlier homework:\n" + examples : ""}`]);
+      f.desc.value = txt.replace(/\*\*/g, "").slice(0, 2000); done(); showSame();
+    } catch (x) { done(); console.warn(x); err.textContent = "Couldn't write it right now. Try again in a minute."; }
+  };
+}
+
 function tabAssignments() {
   const { assignments, students, subMap, cls } = T;
   const tmr = new Date(Date.now() + 864e5); tmr.setHours(23, 59, 0, 0);
@@ -4597,9 +4737,15 @@ function tabAssignments() {
     </div>
     <div class="card"><h2>Add homework</h2>
       <form id="aForm">
+        <div class="sugg" id="aSugg"></div>
         <label>Title</label><input type="text" name="title" required maxlength="120" placeholder="e.g. Exercises 1–5, page 40">
-        <label>Instructions (optional)</label><textarea name="desc" maxlength="2000"></textarea>
+        <div class="small" id="aSame"></div>
+        <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:8px"><label style="margin:0">Instructions (optional)</label>
+          <button type="button" class="btn sm" id="aWrite">✨ Write instructions</button></div>
+        <textarea name="desc" maxlength="2000" rows="6"></textarea>
+        <div class="err" id="aWriteErr"></div>
         <label>Deadline</label><input type="datetime-local" name="deadline" required value="${local(tmr)}" style="max-width:260px">
+        <div class="small muted" id="aRule"></div>
         <div class="err" id="aErr"></div>
         <button class="btn primary">Add homework</button>
       </form></div>
@@ -4610,11 +4756,12 @@ function tabAssignments() {
             <div class="fstat" data-fstat="${a.id}">📎 counting files…</div></div>
           <div class="row" style="gap:6px;justify-content:flex-end"><button class="btn sm" data-clear="${a.id}" disabled>Clear files</button><button class="btn sm danger" data-del="${a.id}">Delete</button></div></div>`; }).join("") : `<p class="muted">None yet.</p>`}
     </div>`;
+  smartForm(cls, local);
   $("#aForm").onsubmit = async e => {
     e.preventDefault(); const f = e.target, dl = new Date(f.deadline.value).getTime();
     if (!dl) return $("#aErr").textContent = "Please choose a deadline.";
     const done = busy(f.querySelector("button"), "Adding…");
-    try { await api.createAssignment({ classId: cls.id, title: f.title.value.trim(), description: f.desc.value.trim(), deadline: dl }); toast("Homework added ✓"); await renderTeacher(); }
+    try { await api.createAssignment({ classId: cls.id, title: f.title.value.trim(), description: f.desc.value.trim(), deadline: dl }); T.allA = null; toast("Homework added ✓"); await renderTeacher(); }
     catch (err) { $("#aErr").textContent = niceError(err); done(); }
   };
   // how many files each homework has (counted on the server, cheap)

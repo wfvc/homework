@@ -4666,7 +4666,7 @@ function drawFeedbackBox(m, sub) {
 const lateBy = d => { const h = d / 3600e3; return h < 1 ? Math.max(1, Math.round(d / 60000)) + " min" : h < 48 ? Math.round(h) + " h" : Math.round(h / 24) + " days"; };
 
 // ---------- Homework log as a coloured spreadsheet (.xlsx): names down, homework across, a colour per cell ----------
-// green = on time · red = late · white = not submitted · black = not due yet
+// green = submitted (on time or late) · red = not submitted · white = not due yet
 function crc32(u8) { let c, crc = -1; for (let i = 0; i < u8.length; i++) { c = (crc ^ u8[i]) & 255; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1; crc = (crc >>> 8) ^ c; } return (crc ^ -1) >>> 0; }
 function zipFiles(files) {                     // simple "stored" zip, enough for an .xlsx
   const enc = new TextEncoder(), parts = [], dir = []; let off = 0;
@@ -4687,7 +4687,7 @@ function exportCSV() {
   const x = v => String(v ?? "").replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
   const col = n => { let s = ""; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
   // styles: 0 normal · 1 header · 2 name · 3 green · 4 red · 5 white · 6 black · 7 legend text
-  const STYLE = { ontime: 3, late: 4, missing: 5, pending: 6 };
+  const STYLE = { ontime: 3, late: 3, missing: 4, pending: 5 };
   const cell = (r, c, text, st) => `<c r="${col(c)}${r}" s="${st}"${text != null ? ` t="inlineStr"><is><t xml:space="preserve">${x(text)}</t></is></c>` : "/>"}`;
   const rows = [];
   rows.push(`<row r="1" ht="30" customHeight="1">${cell(1, 0, "", 1)}${assignments.map((a, i) => cell(1, i + 1, a.title, 1)).join("")}</row>`);
@@ -4696,7 +4696,7 @@ function exportCSV() {
     rows.push(`<row r="${r}" ht="22" customHeight="1">${cell(r, 0, s.name, 2)}${assignments.map((a, i) => cell(r, i + 1, null, STYLE[statusOf(a, subMap[a.id + "|" + s.uid])])).join("")}</row>`);
   });
   const L = students.length + 3;
-  [["On time", 3], ["Late", 4], ["Not submitted", 5], ["Not due yet", 6]].forEach(([t, st], i) =>
+  [["Submitted", 3], ["Not submitted", 4], ["Not due yet", 5]].forEach(([t, st], i) =>
     rows.push(`<row r="${L + i}" ht="20" customHeight="1">${cell(L + i, 0, t, 7)}${cell(L + i, 1, null, st)}</row>`));
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>

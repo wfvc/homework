@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#FAF6F0">
 <script>
 /* Light or dark. Until someone taps the moon/sun button, the site follows the phone's own setting. Kept on this device. */
 (function () {
@@ -13,7 +13,7 @@
   function apply() {
     var d = isDark();
     root.setAttribute("data-mode", d ? "dark" : "light"); root.style.colorScheme = d ? "dark" : "light";
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", d ? "#070b15" : "#ffffff");
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", d ? "#17130F" : "#FAF6F0");
     try { window.dispatchEvent(new Event("wfhc-mode")); } catch (e) {}
   }
   function toggle() { try { localStorage.setItem("wfhc-mode", isDark() ? "light" : "dark"); } catch (e) {} apply(); }
@@ -25,24 +25,25 @@
 <title>WFHC — Website for Homework Control</title>
 <style>
   :root{
-    --bg:#f6f7f9; --card:#ffffff; --card-2:#f9fafb; --hover:#f2f4f7;
-    --ink:#0f172a; --ink-2:#334155; --muted:#64748b; --line:#e5e8ee; --line-2:#d5dae3;
-    --brand:#2563eb; --brand-hover:#1d4ed8; --brand-text:#1d4ed8; --brand-soft:#eef3ff; --brand-ink:#ffffff; --ring:rgba(37,99,235,.22);
-    --ok:#16a34a; --ok-text:#15803d; --ok-bg:#e8f7ee; --late:#d97706; --late-text:#b45309; --late-bg:#fdf3e1;
-    --miss:#dc2626; --miss-text:#b91c1c; --miss-bg:#fdecec; --pend:#94a3b8; --pend-bg:#f1f3f6;
-    --shadow-sm:0 1px 2px rgba(15,23,42,.05); --shadow-md:0 2px 4px rgba(15,23,42,.04),0 10px 24px rgba(15,23,42,.07); --shadow-lg:0 24px 60px rgba(15,23,42,.2);
-    --head:#ffffff; --toast:#0f172a; --r:14px; --r-sm:10px;
+    --bg:#FAF6F0; --card:#FFFDF9; --card-2:#F6F0E7; --hover:#F3ECE2;
+    --ink:#1F1B17; --ink-2:#4A4138; --muted:#6B625A; --line:#E6DED3; --line-2:#D4C8B8;
+    --brand:#A8482A; --brand-hover:#8F3B22; --brand-text:#9A3F24; --brand-soft:#F8EBE4; --brand-ink:#FFFFFF; --on-fill:#FFFFFF; --ring:rgba(168,72,42,.22);
+    --ok:#2F6B3F; --ok-text:#2F6B3F; --ok-bg:#E7F0E9; --late:#9A6416; --late-text:#7D4F0E; --late-bg:#FBF0DA;
+    --miss:#B42318; --miss-text:#B42318; --miss-bg:#F9E6E3; --pend:#A39A90; --pend-bg:#F1EBE2; --av:#7A6F66;
+    --shadow-sm:none; --shadow-md:0 10px 28px rgba(31,27,23,.08); --shadow-lg:0 24px 60px rgba(31,27,23,.18);
+    --head:#FAF6F0; --toast:#1F1B17; --r:8px; --r-sm:6px;
     --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,system-ui,sans-serif;
+    --serif:ui-serif,"New York",Georgia,"Iowan Old Style","Palatino Linotype",serif;
   }
   html[data-mode=dark]{
     color-scheme:dark;
-    --bg:#05070c; --card:#0b1222; --card-2:#0e1729; --hover:#131e35;
-    --ink:#e8edf6; --ink-2:#c3ccdb; --muted:#8a97ae; --line:#18233a; --line-2:#24314c;
-    --brand:#2f6bff; --brand-hover:#4a7fff; --brand-text:#6f9bff; --brand-soft:rgba(59,110,255,.15); --brand-ink:#ffffff; --ring:rgba(79,131,255,.35);
-    --ok:#1f9d55; --ok-text:#4ade80; --ok-bg:rgba(34,197,94,.13); --late:#c97f0a; --late-text:#fbbf24; --late-bg:rgba(245,158,11,.13);
-    --miss:#d03535; --miss-text:#f87171; --miss-bg:rgba(239,68,68,.13); --pend:#4b5871; --pend-bg:#111a2c;
-    --shadow-sm:none; --shadow-md:0 10px 30px rgba(0,0,0,.45); --shadow-lg:0 24px 60px rgba(0,0,0,.65);
-    --head:#070b15; --toast:#16213a;
+    --bg:#17130F; --card:#201B16; --card-2:#26201A; --hover:#2E261F;
+    --ink:#F4EEE6; --ink-2:#D8CEC1; --muted:#A99D8F; --line:#352D25; --line-2:#4A4035;
+    --brand:#D0704F; --brand-hover:#DE8562; --brand-text:#E39577; --brand-soft:rgba(208,112,79,.16); --brand-ink:#17110C; --on-fill:#17110C; --ring:rgba(224,133,98,.35);
+    --ok:#5FAE72; --ok-text:#86CB96; --ok-bg:rgba(95,174,114,.14); --late:#D9A441; --late-text:#EBC276; --late-bg:rgba(217,164,65,.14);
+    --miss:#E0634F; --miss-text:#F08A78; --miss-bg:rgba(224,99,79,.14); --pend:#6F655B; --pend-bg:#221D18; --av:#5E554C;
+    --shadow-sm:none; --shadow-md:0 10px 30px rgba(0,0,0,.4); --shadow-lg:0 24px 60px rgba(0,0,0,.6);
+    --head:#17130F; --toast:#2E261F;
   }
   *{box-sizing:border-box}
   html{background:var(--bg);-webkit-text-size-adjust:100%}
@@ -54,8 +55,8 @@
   /* header */
   header.top{position:sticky;top:0;z-index:5;background:var(--head);border-bottom:1px solid var(--line);transition:background-color .25s,border-color .25s}
   header.top .wrap{display:flex;align-items:center;gap:10px;padding-top:12px;padding-bottom:12px}
-  .logo{font-weight:700;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;color:var(--ink)}
-  .logo i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--brand);color:#fff;font-style:normal;font-size:15px;font-weight:700}
+  .logo{font-family:var(--serif);font-weight:600;font-size:20px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;color:var(--ink)}
+  .logo i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--brand);color:var(--on-fill);font-style:normal;font-size:15px;font-weight:700}
   .spacer{flex:1}
   .who{min-width:0;max-width:42vw;text-align:right;font-size:13px;line-height:1.3;font-weight:600;color:var(--ink)}
   .who,.who span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -63,9 +64,9 @@
   .icon-btn{width:38px;padding:0!important}
   .icon-btn svg{width:18px;height:18px;display:block}
   /* basics */
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
-  h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:4px 0 16px}
-  h2{font-size:17px;font-weight:650;letter-spacing:-.01em;margin:0 0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:12px;box-shadow:var(--shadow-sm)}
+  h1{font-family:var(--serif);font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.2;margin:4px 0 16px}
+  h2{font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:0;line-height:1.25;margin:0 0 10px}
   h3{font-size:15px;margin:0 0 4px}
   .muted{color:var(--muted)} .small{font-size:13px}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);
@@ -95,20 +96,20 @@
   /* start page */
   .auth{max-width:400px;margin:40px auto}
   .hero{text-align:center;padding:40px 0 6px}
-  .hero h1{font-size:46px;font-weight:800;letter-spacing:-.03em;margin:0 0 4px;color:var(--brand-text)}
+  .hero h1{font-family:var(--serif);font-size:52px;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0 0 6px;color:var(--ink)}
   .hero-sub{font-weight:600;color:var(--ink);margin-bottom:10px;font-size:16px}
   .hero p{margin:0 auto;max-width:500px;color:var(--muted)}
   .landing .auth{margin:24px auto 40px}
-  .section-title{text-align:center;font-size:22px;font-weight:700;letter-spacing:-.02em;margin:10px 0 18px;color:var(--ink)}
+  .section-title{text-align:center;font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:-.01em;margin:10px 0 18px;color:var(--ink)}
   .teachers{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;max-width:980px;margin:0 auto 36px}
-  .tcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow-sm)}
+  .tcard{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;box-shadow:var(--shadow-sm)}
   .tcard-top{display:flex;gap:18px;align-items:center}
-  .tcard-top img{width:150px;height:186px;object-fit:cover;object-position:top;border-radius:12px;background:var(--pend-bg);flex-shrink:0}
-  .tcard-top h3{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:0 0 10px}
+  .tcard-top img{width:150px;height:186px;object-fit:cover;object-position:top;border-radius:8px;background:var(--pend-bg);flex-shrink:0}
+  .tcard-top h3{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:0 0 10px}
   .role{display:inline-block;background:var(--brand-soft);color:var(--brand-text);font-weight:600;font-size:13px;padding:5px 12px;border-radius:999px}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 6px}
-  .stat{border:1px solid var(--line);border-radius:12px;text-align:center;padding:10px 4px;background:var(--card-2)}
-  .stat b{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+  .stat{border:1px solid var(--line);border-radius:8px;text-align:center;padding:10px 4px;background:var(--card-2)}
+  .stat b{display:block;font-family:var(--serif);font-size:24px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
   .stat span{font-size:12px;color:var(--muted)}
   .tcard ul{padding-left:20px;margin:10px 0}
   .tcard li{margin-bottom:5px}
@@ -131,7 +132,7 @@
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
   @media(max-width:640px){.tiles{grid-template-columns:repeat(2,1fr)}}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow-sm)}
-  .tile b{display:block;font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+  .tile b{display:block;font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:-.01em;line-height:1.1}
   .tile span{font-size:13px;color:var(--muted)}
   .tile span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pend);margin-right:6px;vertical-align:1px}
   .tile.ontime span::before{background:var(--ok)} .tile.late span::before{background:var(--late)} .tile.missing span::before{background:var(--miss)}
@@ -140,19 +141,19 @@
   .hw.ontime::before{background:var(--ok)} .hw.late::before{background:var(--late)} .hw.missing::before{background:var(--miss)}
   .hw-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
   .files{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-  .file{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:5px 9px;font-size:13px;background:var(--card-2);max-width:100%;text-decoration:none;color:var(--ink)}
+  .file{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;background:var(--card-2);max-width:100%;text-decoration:none;color:var(--ink)}
   .file img{width:42px;height:42px;object-fit:cover;border-radius:6px}
   .file .x{border:none;background:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 2px}
   .file.gone{opacity:.8;background:var(--pend-bg);font-style:italic;color:var(--muted)}
   .fstat{font-size:12px;color:var(--muted)}
-  .drop{border:1.5px dashed var(--line-2);border-radius:12px;padding:16px;text-align:center;margin-top:12px;background:var(--card-2)}
+  .drop{border:1.5px dashed var(--line-2);border-radius:8px;padding:16px;text-align:center;margin-top:12px;background:var(--card-2)}
   .progress{height:6px;background:var(--pend-bg);border-radius:99px;overflow:hidden;margin-top:10px}
   .progress div{height:100%;background:var(--brand);width:0;transition:width .2s}
-  .success{background:var(--ok-bg);color:var(--ok-text);border-radius:10px;padding:10px 12px;margin-top:10px;font-weight:600}
+  .success{background:var(--ok-bg);color:var(--ok-text);border-radius:8px;padding:10px 12px;margin-top:10px;font-weight:600}
   /* teacher chart */
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-bottom:10px;color:var(--ink-2)}
   .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
-  .matrix-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:70vh}
+  .matrix-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:70vh}
   table.matrix{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
   .matrix th,.matrix td{padding:6px;border-bottom:1px solid var(--line);text-align:center;background:var(--card)}
   .matrix thead th{position:sticky;top:0;z-index:2;font-weight:600;vertical-align:bottom;min-width:84px;color:var(--ink-2)}
@@ -160,8 +161,8 @@
   .matrix thead th.name{z-index:3}
   .matrix .dl{display:block;font-weight:400;color:var(--muted);font-size:11px}
   .cell{display:block;width:100%;min-width:60px;height:32px;border:none;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px}
-  .cell.ontime{background:var(--ok);color:#fff} .cell.late{background:var(--late);color:#fff}
-  .cell.missing{background:var(--miss);color:#fff} .cell.pending{background:var(--pend-bg);color:var(--muted)}
+  .cell.ontime{background:var(--ok);color:var(--on-fill)} .cell.late{background:var(--late);color:var(--on-fill)}
+  .cell.missing{background:var(--miss);color:var(--on-fill)} .cell.pending{background:var(--pend-bg);color:var(--muted)}
   .pct{font-weight:700}
   .bars{display:flex;flex-direction:column;gap:8px}
   .bar-row{display:grid;grid-template-columns:minmax(110px,220px) 1fr 70px;gap:10px;align-items:center;font-size:13px}
@@ -176,19 +177,19 @@
   .empty{text-align:center;padding:30px 10px;color:var(--muted)}
   .hidden{display:none!important}
   /* pop-ups and notes */
-  .modal-bg{position:fixed;inset:0;background:rgba(2,6,23,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
-  .modal{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:var(--shadow-lg)}
-  .modal img.big{max-width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--line)}
+  .modal-bg{position:fixed;inset:0;background:rgba(31,27,23,.42);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+  .modal{background:var(--card);border:1px solid var(--line);border-radius:8px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:var(--shadow-lg)}
+  .modal img.big{max-width:100%;border-radius:8px;margin-top:8px;border:1px solid var(--line)}
   .modal img.big{display:block;width:100%;min-height:120px;background:var(--line)}
   .modal img.big.loading,.file.loading{animation:pulseLoad 1.2s ease-in-out infinite}
   @keyframes pulseLoad{50%{opacity:.45}}
-  .file-err{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--late-bg);color:var(--late-text);font-size:14px}
+  .file-err{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--late-bg);color:var(--late-text);font-size:14px}
   .photo-view{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
   .pv-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#fff}
   .pv-bar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;opacity:.8}
   .pv-img{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;touch-action:pinch-zoom pan-x pan-y}
   .pv-img img{max-width:100%;max-height:100%;object-fit:contain}
-  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--toast);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;font-weight:500;z-index:30;
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--toast);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:500;z-index:30;
     box-shadow:var(--shadow-md);animation:toastIn .3s cubic-bezier(.2,.8,.2,1) both}
   .toast.out{animation:toastOut .25s ease both}
   /* motion: short and calm */
@@ -235,22 +236,40 @@
   .vocab-frame{width:100%;border:0;display:block;height:640px;background:transparent;transition:height .25s ease}
   .vocab-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 12px;overflow:hidden;box-shadow:var(--shadow-sm)}
   .vcell{display:block;width:100%;min-width:46px;height:32px;border:none;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer}
-  .vcell.ok{background:var(--ok);color:#fff}
-  .vcell.low{background:var(--miss);color:#fff}
+  .vcell.ok{background:var(--ok);color:var(--on-fill)}
+  .vcell.low{background:var(--miss);color:var(--on-fill)}
   .vcell.none{background:var(--pend-bg);color:var(--muted);cursor:default}
   .vcount{font-weight:700;color:var(--ink);white-space:nowrap}
   .vbar{height:6px;background:var(--pend-bg);border-radius:99px;overflow:hidden;margin-top:4px;min-width:70px}
   .vbar i{display:block;height:100%;background:var(--ok)}
-  .rev-item{border:1px solid var(--line);border-left:3px solid var(--miss);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
+  .rev-item{border:1px solid var(--line);border-left:3px solid var(--miss);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}
   .danger-zone{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
   .danger-zone>div{flex:1;min-width:220px}
   .danger-zone p{margin:4px 0 0}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+  /* Contest (1–25 January 2027) */
+  .ct-uz{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+  .ct-rules{margin:0;padding-left:20px;display:grid;gap:10px}
+  .ct-rules li{line-height:1.45}
+  .ct-list{display:grid;gap:8px;margin-top:10px}
+  .ct-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card)}
+  .ct-row.me{border-color:var(--brand);background:var(--brand-soft)}
+  .ct-pos{flex-shrink:0;width:20px;text-align:center;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .ct-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .ct-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .ct-st{font-size:13px;color:var(--muted)}
+  .ct-st.ok{color:var(--ok-text)} .ct-st.miss{color:var(--miss-text)} .ct-st.win{color:var(--ok-text);font-weight:700}
+  .ct-det{color:var(--muted)}
+  .ct-badge{flex-shrink:0;font-size:11px;font-weight:700;color:var(--on-fill);background:var(--brand);border-radius:999px;padding:3px 8px;white-space:nowrap}
+  .ct-pts{flex-shrink:0;min-width:28px;text-align:right;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  .ct-day{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .ct-day:last-child{border-bottom:0}
+
   /* Profile pictures and the profile window */
-  .av{display:inline-grid;place-items:center;flex:none;border-radius:50%;object-fit:cover;color:#fff;font-weight:700;overflow:hidden;background:#94a3b8;user-select:none}
+  .av{display:inline-grid;place-items:center;flex:none;border-radius:50%;object-fit:cover;color:#fff;font-weight:700;overflow:hidden;background:var(--av);user-select:none}
   img.av{background:var(--line)}
-  .who-btn{display:flex;align-items:center;gap:8px;min-width:0;background:none;border:0;padding:4px 6px;border-radius:12px;cursor:pointer;color:inherit;font:inherit}
+  .who-btn{display:flex;align-items:center;gap:8px;min-width:0;background:none;border:0;padding:4px 6px;border-radius:8px;cursor:pointer;color:inherit;font:inherit}
   .who-btn:hover{background:var(--line)}
   @media (max-width:520px){.who-btn .who{display:none}.who-btn{padding:2px}}
   .prof-top{display:flex;align-items:center;gap:16px;margin:6px 0 14px}
@@ -262,13 +281,13 @@
 
   /* Teacher feedback */
   .fb-box{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
-  .fb-box textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
-  .fb-sent{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--brand-bg,rgba(37,99,235,.08));border-left:3px solid var(--brand)}
+  .fb-box textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+  .fb-sent{margin:8px 0 10px;padding:10px 12px;border-radius:8px;background:var(--brand-soft);border-left:3px solid var(--brand)}
   .fb-sent p{margin:4px 0 0;white-space:pre-wrap}
   .fb-sent.student{margin-top:12px}
 
   /* Automatic homework check */
-  .ai-box{margin:12px 0 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+  .ai-box{margin:12px 0 0;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
   .ai-h{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ok-text)}
   .ai-sum{margin:8px 0 0}
   .ai-sec{margin:10px 0 4px;font-weight:700;font-size:14px}
@@ -281,7 +300,7 @@
   .chip-btn{display:inline-block;margin:0 6px 6px 0;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
   .chip-btn:hover{border-color:var(--brand)}
   .linklike{background:none;border:0;padding:4px 0;color:var(--brand-text);font:inherit;font-size:14px;cursor:pointer;text-align:left}
-  .remind{margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--late);background:var(--late-bg);display:grid;gap:6px}
+  .remind{margin:0 0 12px;padding:12px 14px;border-radius:8px;border:1px solid var(--late);background:var(--late-bg);display:grid;gap:6px}
   .remind .uz{display:block;color:var(--muted);font-style:italic}
   .remind .btn{justify-self:start}
   .hw.flash{box-shadow:0 0 0 3px var(--brand);transition:box-shadow .3s}
@@ -1314,7 +1333,7 @@ function modal(html) {
 }
 function askConfirm(msg, yes = "Delete") {
   return new Promise(res => {
-    const m = modal(`<p style="margin-top:0">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-yes style="background:var(--miss);border-color:var(--miss);color:#fff">${esc(yes)}</button></div>`);
+    const m = modal(`<p style="margin-top:0">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-yes style="background:var(--miss);border-color:var(--miss);color:var(--on-fill)">${esc(yes)}</button></div>`);
     m.querySelector("[data-yes]").onclick = () => { m.remove(); res(true); };
     m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) res(false); });
   });
@@ -1343,12 +1362,13 @@ function niceError(e) {
 
 
 /* ---------- profile pictures ---------- */
+const AV_TONES = ["#A8482A", "#2F6B3F", "#9A6416", "#6B625A"];  // palette B: clay, moss, ochre, warm grey
 function avatarHtml(p, size = 32) {
   const name = (p && p.name) || "?", st = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.4)}px`;
   if (p && p.photo) return `<img class="av" src="${esc(p.photo)}" alt="" style="${st}">`;
   let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   const ini = name.trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
-  return `<span class="av" aria-hidden="true" style="${st};background:hsl(${h},55%,48%)">${esc(ini)}</span>`;
+  return `<span class="av" aria-hidden="true" style="${st};background:${AV_TONES[h % AV_TONES.length]}">${esc(ini)}</span>`;
 }
 // a chosen photo -> a small square picture (about 15 KB), kept with the profile
 async function makeAvatar(file) {
@@ -1896,7 +1916,7 @@ function logoHtml() {
   return `<div class="logo"><i>✓</i>WFHC</div>`;
 }
 
-const SITE_VERSION = "1 Jan 2027";
+const SITE_VERSION = "2 Jan 2027";
 function shell(inner) {
   app.innerHTML = `
     ${DEMO ? `<div class="demo-bar">Demo mode — sample data, nothing is saved. Add your Firebase settings to go live.</div>` : ""}
@@ -2030,6 +2050,7 @@ async function renderStudent() {
   if (state.sTab === "mid" && !midOpenFor(classes.find(c => c.id === state.classId))) state.sTab = "hw";
   if (state.sTab === "mid") return drawStudentMid(classes, g);
   if (state.sTab === "vocab") return drawStudentVocab(classes, g);
+  if (state.sTab === "contest") return drawStudentContest(classes, g);
   const [assignments, subs, fbs, ais] = await Promise.all([api.listAssignments(state.classId), api.mySubmissions(state.classId), api.myFeedback(state.classId).catch(() => []), api.myAiChecks(state.classId).catch(() => [])]);
   if (g !== authGen) return;
   const subBy = Object.fromEntries(subs.map(s => [s.assignmentId, s])), fbBy = Object.fromEntries(fbs.map(f => [f.assignmentId, f])), aiBy = Object.fromEntries(ais.map(f => [f.assignmentId, f]));
@@ -2041,6 +2062,7 @@ async function renderStudent() {
 
   shell(`
     ${studentTop(classes, "My homework")}
+    ${contestBannerHtml()}
     <div class="tiles">
       <div class="tile ontime"><b>${count("ontime")}</b><span>On time</span></div>
       <div class="tile late"><b>${count("late")}</b><span>Late</span></div>
@@ -2059,6 +2081,181 @@ async function renderStudent() {
   startAiChecks(items, classes.find(c => c.id === state.classId));
 }
 
+/* ---------- Contest: 1–25 January 2027, Tashkent time ----------
+   One winner per class. Homework counts when its deadline falls inside the contest.
+   Points: 1 for the first homework sent on each day (late sends count too).
+   Winner: the most points among students who sent every counted homework on time.
+   Points tied: the higher average lead (how early, on average) wins. An exact tie is left to the teacher. */
+const CONTEST_START = Date.UTC(2026, 11, 31, 19, 0);    // 1 Jan 2027, 00:00 Tashkent (UTC+5)
+const CONTEST_END = Date.UTC(2027, 0, 25, 18, 59, 59);  // 25 Jan 2027, 23:59:59 Tashkent
+const inContest = t => t >= CONTEST_START && t <= CONTEST_END;
+const contestPhase = (now = Date.now()) => now < CONTEST_START ? "before" : now <= CONTEST_END ? "on" : "after";
+const tashkentDay = t => new Date(t + 5 * 3600e3).toISOString().slice(0, 10);   // "2027-01-04"
+const ctLead = ms => { const h = Math.round(ms / 36e5); return h >= 24 ? `${Math.floor(h / 24)} d ${h % 24} h` : `${h} h`; };
+
+// The standings of one class. Pure: it takes the class data and the time, so the rules can be checked on their own.
+//   uids: the students · assignments: the class homework · subs: the class submissions · now: the time
+function contestStandings(uids, assignments, subs, now = Date.now()) {
+  const inClass = new Set(uids);
+  const game = assignments.filter(a => inContest(a.deadline)).sort((x, y) => x.deadline - y.deadline);
+  const gameIds = new Set(game.map(a => a.id));
+  const sent = new Map();                                        // "homework|student" -> submission
+  for (const s of subs) if (inClass.has(s.studentId) && gameIds.has(s.assignmentId) && typeof s.submittedAt === "number") sent.set(s.assignmentId + "|" + s.studentId, s);
+  const onTime = (a, uid) => { const s = sent.get(a.id + "|" + uid); return !!s && s.submittedAt <= a.deadline; };
+  const due = game.filter(a => a.deadline <= now);
+  const firsts = new Map();                                      // "2027-01-04" -> { uid, at }
+  for (const s of sent.values()) {
+    if (!inContest(s.submittedAt)) continue;
+    const day = tashkentDay(s.submittedAt), cur = firsts.get(day);
+    if (!cur || s.submittedAt < cur.at || (s.submittedAt === cur.at && s.studentId < cur.uid)) firsts.set(day, { uid: s.studentId, at: s.submittedAt });
+  }
+  const points = Object.fromEntries(uids.map(u => [u, 0]));
+  for (const f of firsts.values()) points[f.uid]++;
+  const rows = uids.map(uid => {
+    const early = game.filter(a => onTime(a, uid)).map(a => a.deadline - sent.get(a.id + "|" + uid).submittedAt);
+    return {
+      uid,
+      points: points[uid],
+      missed: due.filter(a => !onTime(a, uid)).length,
+      early: early.length ? early.reduce((x, y) => x + y, 0) / early.length : 0,
+      eligible: game.length > 0 && due.every(a => onTime(a, uid))
+    };
+  });
+  rows.sort((x, y) => (y.eligible - x.eligible) || (y.points - x.points) || (y.early - x.early) || (x.uid < y.uid ? -1 : 1));
+  const days = [...firsts].sort((x, y) => (x[0] < y[0] ? -1 : 1)).map(([day, f]) => ({ day, ...f }));
+  return { rows, days, homework: game.length, due: due.length };
+}
+
+// Who leads now, and who wins once the contest is over
+function contestResult(st, now = Date.now()) {
+  const phase = contestPhase(now), [a, b] = st.rows.filter(r => r.eligible);
+  const tie = phase === "after" && !!a && !!b && a.points === b.points && Math.round(a.early / 1000) === Math.round(b.early / 1000);
+  const active = a && (a.points || a.early) ? a : null;   // only once someone has sent homework on time
+  return { phase, homework: st.homework, leader: active, winner: phase === "after" && a && !tie ? a : null, tie, tied: tie ? [a.uid, b.uid] : [] };
+}
+/* ---------- end of the contest rules ---------- */
+
+// ----- Contest screens. Student screens: English, with the Uzbek line under it. Teacher screens: English only.
+const ctDaysLeft = (now = Date.now()) => Math.max(1, Math.ceil((CONTEST_END - now) / 864e5));
+const ctDayLabel = day => new Date(day + "T12:00:00+05:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Tashkent" });
+const ctTime = t => new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tashkent" });
+const bi = (en, uz, teacher) => teacher ? en : `${en}<span class="ct-uz">${uz}</span>`;
+
+function ctPhaseLine(res, teacher, now = Date.now()) {
+  if (res.phase === "before") return bi("The contest starts on 1 January.", "Tanlov 1 yanvarda boshlanadi.", teacher);
+  if (res.phase === "after") return bi("The contest has ended.", "Tanlov tugadi.", teacher);
+  const d = ctDaysLeft(now);
+  return bi(`${d} ${d === 1 ? "day" : "days"} left · Ends 25 January, 23:59 (Tashkent time)`, `${d} kun qoldi · 25 yanvar, 23:59 (Toshkent vaqti)`, teacher);
+}
+
+function ctWinnerLine(res, nameOf, teacher) {
+  const n = uid => esc(nameOf(uid));
+  if (res.phase === "before") return "";
+  if (!res.homework) return res.phase === "after"
+    ? bi("No homework had a deadline from 1 to 25 January.", "1–25 yanvar muddatli vazifa bo'lmagan.", teacher)
+    : bi("No homework has a deadline from 1 to 25 January yet.", "1–25 yanvar muddatli vazifa hali yo'q.", teacher);
+  if (res.phase === "on") return res.leader
+    ? bi(`Leading now: ${n(res.leader.uid)}. The final result comes after 25 January.`, `Hozirgi yetakchi: ${n(res.leader.uid)}. Yakuniy natija 25 yanvardan keyin e'lon qilinadi.`, teacher)
+    : bi("Nobody has sent every homework on time so far.", "Hozircha hech kim barcha vazifalarni o'z vaqtida yubormagan.", teacher);
+  if (res.tie) return bi("Tied on points and average lead. The teacher decides the winner.", "Ballar va o'rtacha vaqt teng. G'olibni o'qituvchi hal qiladi.", teacher);
+  if (res.winner) return bi(`Winner: ${n(res.winner.uid)}. Refund of 100,000 UZS to be arranged.`, `G'olib: ${n(res.winner.uid)}. 100 000 so'm qaytarilishi kerak.`, teacher);
+  return bi("No winner: nobody sent every homework on time.", "G'olib yo'q: hech kim barcha vazifalarni o'z vaqtida yubormagan.", teacher);
+}
+
+function ctRulesHtml(teacher) {
+  const rules = [
+    ["Send every homework on time. Deadlines from 1 to 25 January count.", "Barcha uy vazifalarini o'z vaqtida yuboring. 1–25 yanvar muddatlari hisobga olinadi."],
+    ["Each day, the first student in the class to send homework gets 1 point.", "Har kuni birinchi bo'lib uy vazifasini yuborgan talabaga 1 ball beriladi."],
+    ["The most points wins, among students who sent every homework on time. Prize: 100,000 UZS refund.", "Barcha vazifalarni o'z vaqtida yuborganlar orasida eng ko'p ball to'plagan talaba g'olib. Sovrin: 100 000 so'm qaytariladi."],
+    ["If points are tied, the student who sends homework earlier on average wins.", "Ballar teng bo'lsa, vazifalarni o'rtacha oldinroq yuborgan talaba g'olib bo'ladi."]
+  ];
+  return `<ol class="ct-rules">${rules.map(([en, uz]) => `<li>${bi(en, uz, teacher)}</li>`).join("")}</ol>`;
+}
+
+// One row per student: name, status under it, points on the right. Students see names, points and status;
+// the teacher also sees the average lead. Classmates' submission times are never shown to students.
+function ctListHtml(st, res, nameOf, photoOf, meUid, teacher) {
+  const winner = res.winner?.uid, leader = res.phase === "on" ? res.leader?.uid : null, tied = res.tied || [];
+  const bl = (en, uz) => teacher ? en : `${en} · ${uz}`;   // the student's status line: English · Uzbek
+  return `<div class="ct-list">${st.rows.map((r, i) => {
+    let status, cls;
+    if (r.uid === winner) { status = bl("Winner", "G'olib"); cls = "win"; }
+    else if (r.uid === leader) { status = bl("Leading", "Yetakchi"); cls = "ok"; }
+    else if (tied.includes(r.uid)) { status = bl("Tied", "Teng"); cls = "ok"; }
+    else if (r.eligible) { status = bl("On track", "Vaqtida"); cls = "ok"; }
+    else if (!st.homework) { status = bl("No homework yet", "Vazifa yo'q"); cls = ""; }
+    else { status = bl(`Missed ${r.missed}`, "O'tkazib yuborgan"); cls = "miss"; }
+    const isMe = r.uid === meUid;
+    const early = teacher && r.early ? ` · <span class="ct-det">avg. ${ctLead(r.early)} early</span>` : "";
+    return `<div class="ct-row${isMe ? " me" : ""}"><span class="ct-pos">${i + 1}</span>${avatarHtml(photoOf(r.uid), 28)}<span class="ct-who"><span class="ct-name">${esc(nameOf(r.uid))}</span><span class="ct-st ${cls}">${status}${early}</span></span>${isMe ? `<span class="ct-badge">You · Siz</span>` : ""}<span class="ct-pts">${r.points}</span></div>`;
+  }).join("")}</div>`;
+}
+
+// Teacher: the Contest tab for the class on screen
+function tabContest() {
+  const { students, assignments, subs } = T, body = $("#tabBody"), now = Date.now();
+  const nameOf = uid => students.find(s => s.uid === uid)?.name || "—";
+  const st = contestStandings(students.map(s => s.uid), assignments, subs, now), res = contestResult(st, now);
+  body.innerHTML = `
+    <div class="card" style="margin-bottom:12px"><b>${ctPhaseLine(res, true, now)}</b><p class="small" style="margin:8px 0 0">${ctWinnerLine(res, nameOf, true)}</p></div>
+    <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+      <div class="tile"><b>${st.homework}</b><span>Homework counted</span></div>
+      <div class="tile ontime"><b>${st.rows.filter(r => r.eligible).length}</b><span>On track</span></div>
+      <div class="tile"><b>${st.days.length}</b><span>Days with a first sender</span></div>
+    </div>
+    <div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 8px">Rules</h3>${ctRulesHtml(true)}</div>
+    <div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 8px">Standings</h3>${st.rows.length
+      ? ctListHtml(st, res, nameOf, uid => students.find(s => s.uid === uid) || { name: "—" }, null, true)
+      : `<p class="muted" style="margin:0">No students in this class yet.</p>`}</div>
+    <div class="card"><h3 style="margin:0 0 8px">Day by day</h3>${st.days.length
+      ? st.days.map(d => `<div class="ct-day"><span>${ctDayLabel(d.day)}</span><b>${esc(nameOf(d.uid))}</b><span class="muted">${ctTime(d.at)}</span></div>`).join("")
+      : `<p class="muted" style="margin:0">No homework has been sent inside the contest yet.</p>`}</div>`;
+}
+
+// Student: the Contest tab. Classmates' names, points and status are shown; never their files or feedback.
+async function drawStudentContest(classes, g) {
+  const cid = state.classId;
+  shell(`${studentTop(classes, "Contest · Tanlov")}<div class="card"><div class="loader-screen" style="min-height:200px"><div class="ring"></div><div>Loading…</div></div></div>`);
+  wireStudentTop();
+  let assignments, subs, profs;
+  try {
+    [assignments, subs, profs] = await Promise.all([api.listAssignments(cid), api.listSubmissions(cid), api.listClassProfiles(cid)]);
+  } catch (e) {
+    // never show a guess: if the class data will not load, say so
+    if (g === authGen && state.sTab === "contest") {
+      shell(`${studentTop(classes, "Contest · Tanlov")}<div class="card"><b>Couldn't load the standings.</b><p class="small muted" style="margin:6px 0 0">Reload the page and try again. · Reytingni yuklab bo'lmadi. Sahifani yangilab, qayta urinib ko'ring.</p></div>`);
+      wireStudentTop();
+    }
+    return;
+  }
+  if (g !== authGen || state.sTab !== "contest") return;
+  // classmates = the class profiles (removing a student deletes their profile)
+  const uids = [...new Set([me.uid, ...profs.map(p => p.uid)])];
+  const nameOf = uid => uid === me.uid ? me.name : (profs.find(p => p.uid === uid)?.name || subs.find(s => s.studentId === uid)?.studentName || "Classmate");
+  const photoOf = uid => uid === me.uid ? me : (profs.find(p => p.uid === uid) || { name: nameOf(uid) });
+  const now = Date.now(), st = contestStandings(uids, assignments, subs, now), res = contestResult(st, now);
+  const mine = st.rows.find(r => r.uid === me.uid) || { points: 0, missed: 0 };
+  shell(`${studentTop(classes, "Contest · Tanlov")}
+    <div class="card" style="margin-bottom:12px"><b>${ctPhaseLine(res, false, now)}</b><p class="small" style="margin:8px 0 0">${ctWinnerLine(res, nameOf, false)}</p></div>
+    <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+      <div class="tile ontime"><b>${mine.points}</b><span>Your points · Ballar</span></div>
+      <div class="tile ${mine.missed ? "missing" : "ontime"}"><b>${mine.missed}</b><span>Missed · O'tkazib yuborgan</span></div>
+      <div class="tile"><b>${st.homework}</b><span>Homework counted</span></div>
+    </div>
+    <div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 8px">Rules · Qoidalar</h3>${ctRulesHtml(false)}</div>
+    <div class="card"><h3 style="margin:0">Standings · Reyting</h3><p class="small muted" style="margin:4px 0 0">Names, points and status · Ism, ballar va holat</p>${st.rows.length ? ctListHtml(st, res, nameOf, photoOf, me.uid, false) : ""}</div>`);
+  wireStudentTop();
+}
+
+// A reminder on the Homework page while the contest runs
+function contestBannerHtml(now = Date.now()) {
+  if (contestPhase(now) !== "on") return "";
+  const d = ctDaysLeft(now);
+  return `<div class="card" style="margin-bottom:12px"><b>Contest · Tanlov</b> <span class="small muted">${d} ${d === 1 ? "day" : "days"} left · ${d} kun qoldi</span>
+    <p class="small" style="margin:6px 0 0">Send every homework on time to stay in the running for 100,000 UZS. · Vazifalarni o'z vaqtida yuboring va 100 000 so'm yutib oling.</p>
+    <button class="link" data-st="contest" style="margin-top:6px">Standings · Reyting →</button></div>`;
+}
+
 // Top of the student page: title, class picker and the Homework / Vocabulary switch
 function studentTop(classes, title) {
   return `<div class="row" style="justify-content:space-between">
@@ -2068,7 +2265,7 @@ function studentTop(classes, title) {
         <button class="btn sm" id="joinMore">+ Join class</button>
       </div>
     </div>
-    <div class="tabs stabs"><button data-st="hw" class="${!["vocab", "mid"].includes(state.sTab) ? "on" : ""}">📚 Homework</button><button data-st="vocab" class="${state.sTab === "vocab" ? "on" : ""}">📝 Vocabulary</button>${midTabHtml(classes)}</div>`;
+    <div class="tabs stabs"><button data-st="hw" class="${!["vocab", "mid", "contest"].includes(state.sTab) ? "on" : ""}">📚 Homework</button><button data-st="vocab" class="${state.sTab === "vocab" ? "on" : ""}">📝 Vocabulary</button>${midTabHtml(classes)}<button data-st="contest" class="${state.sTab === "contest" ? "on" : ""}">Contest</button></div>`;
 }
 function wireStudentTop() {
   $("#cls")?.addEventListener("change", e => { state.classId = e.target.value; loaderScreen("Loading class…"); renderStudent(); });
@@ -2221,7 +2418,7 @@ function hwCard(it) {
       <span class="badge s-${st}">${st === "ontime" ? "✓ " : ""}${LABEL[st]}</span>
     </div>
     ${a.description ? `<p style="margin:8px 0 0;white-space:pre-wrap">${esc(a.description)}</p>` : ""}
-    ${sub ? `<div class="success" style="${st === "late" ? "background:var(--late-bg);color:#78350f" : ""}">
+    ${sub ? `<div class="success" style="${st === "late" ? "background:var(--late-bg);color:var(--late-text)" : ""}">
         ${st === "late" ? "Uploaded after the deadline" : "Uploaded successfully — on time ✓"} · ${fmt(sub.submittedAt)}</div>
       <div class="files">${sub.files.map(f => fileChip(f)).join("")}</div>` : ""}
     ${sub ? aiBox(it) : ""}
@@ -2371,7 +2568,7 @@ async function renderTeacher(refetch = true) {
 }
 function drawTeacher() {
   const { classes, cls, students, assignments } = T;
-  if (!["overview", "assignments", "vocab", "students"].includes(state.tab)) state.tab = "overview";
+  if (!["overview", "assignments", "vocab", "contest", "students"].includes(state.tab)) state.tab = "overview";
   shell(`
     <div class="row" style="justify-content:space-between;margin-bottom:6px">
       <div class="row"><select id="cls" style="width:auto;font-weight:700">${classes.map(c => `<option value="${c.id}" ${c.id === cls.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
@@ -2379,7 +2576,7 @@ function drawTeacher() {
       <div class="small">Class code: <span class="code">${esc(cls.code)}</span> <button class="btn sm" id="copyCode">Copy</button></div>
     </div>
     <div class="tabs">
-      ${[["overview", "Overview"], ["assignments", `Homework (${assignments.length})`], ["vocab", "Vocabulary"], ["students", `Students (${students.length})`]]
+      ${[["overview", "Overview"], ["assignments", `Homework (${assignments.length})`], ["vocab", "Vocabulary"], ["contest", "Contest"], ["students", `Students (${students.length})`]]
         .map(([k, l]) => `<button data-tab="${k}" class="${state.tab === k ? "on" : ""}">${l}</button>`).join("")}
       <div class="spacer"></div><button class="btn sm" id="refresh" style="align-self:center">↻ Refresh</button>
     </div>
@@ -2397,8 +2594,8 @@ function drawTeacher() {
   drawTab();
 }
 function drawTab() {
-  if (!["overview", "assignments", "vocab", "students"].includes(state.tab)) state.tab = "overview";
-  ({ overview: tabOverview, assignments: tabAssignments, vocab: tabVocab, students: tabStudents })[state.tab]();
+  if (!["overview", "assignments", "vocab", "contest", "students"].includes(state.tab)) state.tab = "overview";
+  ({ overview: tabOverview, assignments: tabAssignments, vocab: tabVocab, contest: tabContest, students: tabStudents })[state.tab]();
 }
 
 function storageBanner() {
@@ -2889,7 +3086,7 @@ function confirmDeleteClass(cls, nStudents, nHomework) {
     <input type="text" id="delName" autocomplete="off" autocapitalize="none" spellcheck="false">
     <div class="err" id="delErr"></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button>
-      <button class="btn primary" id="delGo" disabled style="background:var(--miss);border-color:var(--miss);color:#fff">Delete class</button></div>`);
+      <button class="btn primary" id="delGo" disabled style="background:var(--miss);border-color:var(--miss);color:var(--on-fill)">Delete class</button></div>`);
   const inp = m.querySelector("#delName"), go = m.querySelector("#delGo");
   const same = () => inp.value.trim().toLowerCase() === cls.name.trim().toLowerCase();
   inp.oninput = () => { go.disabled = !same(); };
